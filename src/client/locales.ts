@@ -9,9 +9,6 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 
 /** Simplified Chinese dictionary and locale key source. */
 export const zh = {
-  tab: 'Shadow Mind',
-  title: 'Shadow Mind',
-  intro: '一个后台 Shadow 审查者：完成轮次按设定概率启动，用全新的只读子会话独立复查主 agent 的工作并回传结论。',
   commandCompleted: 'Shadow Mind 命令已完成。',
   reportCardTitle: 'Shadow Mind 报告',
   reviewCardTitle: 'Shadow Mind 审查',
@@ -123,9 +120,6 @@ export type ShadowMindLocaleKey = keyof typeof zh
 
 /** English dictionary checked against the Chinese key set. */
 export const en = {
-  tab: 'Shadow Mind',
-  title: 'Shadow Mind',
-  intro: 'One background Shadow reviewer: completed turns trigger an independent read-only re-review at the configured probability, and findings are relayed to the root agent.',
   commandCompleted: 'Shadow Mind command completed.',
   reportCardTitle: 'Shadow Mind reports',
   reviewCardTitle: 'Shadow Mind review',

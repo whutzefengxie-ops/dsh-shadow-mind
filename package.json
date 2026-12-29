@@ -42,6 +42,7 @@
   },
   "files": [
     "lib/",
+    "locale/",
     "cordis.patch.yml",
     "docs/",
     "examples/",

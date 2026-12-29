@@ -7,23 +7,6 @@
   box-sizing: border-box;
 }
 
-.hero {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.hero h2 {
-  margin: 0;
-}
-
-.hero p {
-  margin: 4px 0 0;
-  color: var(--dsw-color-text-secondary, #57606a);
-  font-size: 13px;
-}
-
 .panel {
   border: 1px solid var(--dsw-color-border, #d8dee4);
   border-radius: 10px;
@@ -42,6 +25,19 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+
+.cardActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.cardActions > button,
+.switch {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .cardHead p {
@@ -278,6 +274,7 @@
   margin-top: 14px;
 }
 
+.cardActions > button,
 .formActions button {
   padding: 8px 16px;
   border: 1px solid var(--dsw-color-border, #d8dee4);
@@ -380,7 +377,6 @@
 }
 
 @media (max-width: 720px) {
-  .hero,
   .cardHead {
     align-items: flex-start;
     flex-direction: column;

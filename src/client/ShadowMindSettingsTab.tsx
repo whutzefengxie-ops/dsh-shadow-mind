@@ -283,10 +283,6 @@ function ShadowMindSettingsTabContent(props: ShadowMindSettingsTabProps): ReactN
 
   return (
     <div className={css.page} data-shadow-mind-settings>
-      <header className={css.hero}>
-        <div><h2>{t('title')}</h2><p>{t('intro')}</p></div>
-        <button type="button" disabled={busy} onClick={refresh}>{t('refresh')}</button>
-      </header>
       {loadError ? <p role="alert" className={css.error}>{t('loadError')}</p> : null}
 
       <section className={css.panel} data-shadow-card>
@@ -295,15 +291,18 @@ function ShadowMindSettingsTabContent(props: ShadowMindSettingsTabProps): ReactN
             <h3>{t('shadowCardTitle')}</h3>
             <p>{t('shadowCardDescription')}</p>
           </div>
-          {definitionEdit !== null ? (
-            <Switch
-              id="shadow-enabled"
-              label={t(definitionEdit.enabled ? 'shadowOn' : 'shadowOff')}
-              checked={definitionEdit.enabled}
-              disabled={busy}
-              onChange={(enabled) => { setDefinitionEdit({ ...definitionEdit, enabled }) }}
-            />
-          ) : null}
+          <div className={css.cardActions}>
+            <button type="button" disabled={busy} onClick={refresh}>{t('refresh')}</button>
+            {definitionEdit !== null ? (
+              <Switch
+                id="shadow-enabled"
+                label={t(definitionEdit.enabled ? 'shadowOn' : 'shadowOff')}
+                checked={definitionEdit.enabled}
+                disabled={busy}
+                onChange={(enabled) => { setDefinitionEdit({ ...definitionEdit, enabled }) }}
+              />
+            ) : null}
+          </div>
         </div>
 
         {status === null || status.lastRun === undefined ? null : (

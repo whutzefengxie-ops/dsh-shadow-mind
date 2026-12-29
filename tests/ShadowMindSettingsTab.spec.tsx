@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import { ShadowMindSettingsTab, type ShadowMindSettingsTabProps } from '../src/client/ShadowMindSettingsTab.tsx'
@@ -30,7 +30,9 @@ describe('Shadow settings current Session', () => {
     await waitFor(() => { expect(status).toHaveBeenCalledWith('first') })
     view.rerender(<ShadowMindSettingsTab {...props('second')} />)
     await waitFor(() => { expect(status).toHaveBeenLastCalledWith('second') })
+    fireEvent.click(view.getByRole('button', { name: 'refresh' }))
+    await waitFor(() => { expect(status).toHaveBeenCalledTimes(3) })
     view.rerender(<ShadowMindSettingsTab {...props()} />)
-    expect(status).toHaveBeenCalledTimes(2)
+    expect(status).toHaveBeenLastCalledWith('second')
   })
 })
