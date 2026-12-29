@@ -142,7 +142,7 @@ export function attachStructuredRuntime(
       } else {
         /* v8 ignore else -- Code Mode serializes sub-dispatches, so the guard blocks every later supported call */
         if (captured === undefined && pending === undefined) {
-          pending = { parent: exec.parent, value: entry.value }
+          pending = { parent: exec.parent.token, value: entry.value }
         }
       }
       return

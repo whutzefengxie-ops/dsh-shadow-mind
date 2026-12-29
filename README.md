@@ -2,12 +2,13 @@
 
 [中文](README.zh.md) | English
 
-An independently versioned DeepSeek Harness bundle that starts fresh background Shadow agents after eligible tool-using root turns, validates their structured findings, relays accepted reports into the root session, and exposes configuration and evidence in the Web UI.
+A DeepSeek Harness bundle that starts fresh background Shadow agents after eligible tool-using root turns, validates their structured findings, relays accepted reports into the root session, and exposes configuration and evidence in the Web UI.
 
 ## Version Compatibility
 
 | dsh-shadow-mind | DSH Version Required | Notes |
 |----------------|---------------------|-------|
+| v0.4.0-rc.1 | `0.4.0-rc.1` | Matching DSH version and plugin manager settings |
 | v0.1.11 | `0.2.2-rc.5` | Desktop and Web compatibility |
 | v0.1.10 | `0.2.2-rc.3` | Exact-version admission and runtime validation |
 | v0.1.9 | `0.2.2-rc.2` | Flattened activation API, isolated review tools and report relay |
@@ -19,7 +20,7 @@ An independently versioned DeepSeek Harness bundle that starts fresh background 
 | v0.1.1         | `>=0.1.5-rc.1 <0.2.0` | Session API compatibility update |
 | v0.1.0         | `0.1.4` and earlier | Legacy session API |
 
-**Current release**: v0.1.11 targets DSH `0.2.2-rc.5` and Node.js `>=24.9.0`. Older DSH versions require their matching plugin release; other versions require separate validation.
+**Current release**: v0.4.0-rc.1 targets DSH `0.4.0-rc.1` and Node.js `^24.22.3 || >=26.13.1`. Older DSH versions require their matching plugin release; other versions require separate validation.
 
 If you're using DSH `0.1.4` or earlier, please install `dsh-shadow-mind@0.1.0`:
 ```sh
@@ -32,10 +33,12 @@ The core design idea for this project comes from [pi-shadow-mind](https://github
 
 ## Install
 
-Install the immutable release tag, or download the package tarball from the [v0.1.11 Release](https://github.com/whutzefengxie-ops/dsh-shadow-mind/releases/tag/v0.1.11):
+DSH now handles invalid tool arguments using the provider retry policy, with up to five retries by default. Shadow Mind no longer adds its own retry.
+
+Install the immutable release tag, or download the package tarball from the [v0.4.0-rc.1 Release](https://github.com/whutzefengxie-ops/dsh-shadow-mind/releases/tag/v0.4.0-rc.1):
 
 ```sh
-npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add github:whutzefengxie-ops/dsh-shadow-mind#v0.1.11
+npx @deepseek-ai/dsh@0.4.0-rc.1 plugin --profile web add github:whutzefengxie-ops/dsh-shadow-mind#v0.4.0-rc.1
 ```
 
 ### Desktop
@@ -47,7 +50,7 @@ $env:DSH_HOME = '<actual Desktop DSH_HOME>'
 & 'G:\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd' plugin --profile desktop add '<absolute tarball path>'
 ```
 
-Desktop independently owns `profiles/desktop`. Installing into an npm CLI Web profile does not verify Desktop installation. After restarting, confirm the installed bundle on **Plugins**, then open **Settings → Built-in Plugins → Shadow Mind**, then use a real file-reading tool turn to verify the review card. See the [v0.1.11 compatibility notes](docs/releases/v0.1.11.md) for installation and rollback.
+Desktop independently owns `profiles/desktop`. Installing into an npm CLI Web profile does not verify Desktop installation. After restarting, confirm the installed bundle on **Plugins**, then open **Plugins → Installed → Shadow Mind → Settings**, then use a real file-reading tool turn to verify the review card. See the [v0.4.0-rc.1 compatibility notes](docs/releases/v0.4.0-rc.1.md) for installation and rollback.
 
 Or pin a reviewed commit when installing from GitHub:
 
@@ -77,7 +80,7 @@ GitHub installation consumes the committed `lib/` directory. This package has no
 
 ## Configure
 
-Open **Settings → Plugins → Shadow Mind**. The page owns:
+Open **Plugins → Installed → Shadow Mind → Settings**. The page owns:
 
 - live scheduling settings, including timeouts, report batching, model route, reasoning effort, disclosure, and size limits;
 - Markdown-backed Shadow definitions, including name, activation probability, model filters, execution model, capture window, context inheritance, think-first execution, holdout mode, tools, and prompt;
@@ -147,12 +150,12 @@ Follow the [installation and runtime validation plan](docs/installation-runtime-
 
 ## Development
 
-The devDependencies link against DeepSeek Harness `0.2.2-rc.5` source (`../deepseek-harness`, a sibling of this checkout). Prepare the commit pinned by `.github/workflows/ci.yml`:
+The devDependencies link against DeepSeek Harness `0.4.0-rc.1` source (`../deepseek-harness`, a sibling of this checkout). Prepare the commit pinned by `.github/workflows/ci.yml`:
 
 ```sh
 corepack enable
 git clone https://github.com/deepseek-ai/deepseek-harness.git ../deepseek-harness
-git -C ../deepseek-harness checkout 38a6a5c965aa99ab525161efb7cc5cf1fe62fced
+git -C ../deepseek-harness checkout a27af8b2726eccfcbdbffc1c79b5100248bb81bc
 pnpm --dir ../deepseek-harness install --frozen-lockfile
 pnpm --dir ../deepseek-harness run build:lib
 ```

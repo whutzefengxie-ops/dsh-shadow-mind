@@ -2,12 +2,13 @@
 
 中文 | [English](README.md)
 
-这是一个独立版本化的 DeepSeek Harness 组合包。符合条件的 root agent 工具轮次结束后，它会启动全新的后台 Shadow agent，校验结构化发现，把被接受的报告持久化转发给 root，并在 Web 界面中提供配置和执行证据。
+这是一个 DeepSeek Harness 组合包。符合条件的 root agent 工具轮次结束后，它会启动全新的后台 Shadow agent，校验结构化发现，把被接受的报告持久化转发给 root，并在 Web 界面中提供配置和执行证据。
 
 ## 版本兼容性
 
 | dsh-shadow-mind | 所需 DSH 版本 | 说明 |
 |----------------|--------------|------|
+| v0.4.0-rc.1 | `0.4.0-rc.1` | 插件版本与 DSH 对齐，设置移至插件管理页 |
 | v0.1.11 | `0.2.2-rc.5` | 桌面版和 Web 兼容适配 |
 | v0.1.10 | `0.2.2-rc.3` | 精确版本准入与运行验收 |
 | v0.1.9 | `0.2.2-rc.2` | 顶层 activation 参数、隔离审查工具与报告回流 |
@@ -19,7 +20,7 @@
 | v0.1.1         | `>=0.1.5-rc.1 <0.2.0` | Session API 兼容性更新 |
 | v0.1.0         | `0.1.4` 及更早版本 | 旧版 Session API |
 
-**当前发布版本**：v0.1.11，适配 DSH `0.2.2-rc.5`，要求 Node.js `>=24.9.0`。旧版 DSH 请使用对应插件版本，其他版本需要单独验证。
+**当前发布版本**：v0.4.0-rc.1，适配 DSH `0.4.0-rc.1`，要求 Node.js `^24.22.3 || >=26.13.1`。旧版 DSH 请使用对应插件版本，其他版本需要单独验证。
 
 如果你使用的是 DSH `0.1.4` 或更早版本，请安装 `dsh-shadow-mind@0.1.0`：
 ```sh
@@ -32,10 +33,12 @@ dsh plugin --profile web add github:whutzefengxie-ops/dsh-shadow-mind#v0.1.0
 
 ## 安装
 
-安装不可变的发布标签，或从 [v0.1.11 Release](https://github.com/whutzefengxie-ops/dsh-shadow-mind/releases/tag/v0.1.11) 下载 tarball 安装包：
+非法工具参数由 DSH 的模型提供方策略处理，默认最多重试 5 次。Shadow Mind 已移除额外的一次重试。
+
+安装不可变的发布标签，或从 [v0.4.0-rc.1 Release](https://github.com/whutzefengxie-ops/dsh-shadow-mind/releases/tag/v0.4.0-rc.1) 下载 tarball 安装包：
 
 ```sh
-npx @deepseek-ai/dsh@0.2.2-rc.5 plugin --profile web add github:whutzefengxie-ops/dsh-shadow-mind#v0.1.11
+npx @deepseek-ai/dsh@0.4.0-rc.1 plugin --profile web add github:whutzefengxie-ops/dsh-shadow-mind#v0.4.0-rc.1
 ```
 
 ### 桌面版
@@ -47,7 +50,7 @@ $env:DSH_HOME = '<桌面版实际使用的 DSH_HOME>'
 & 'G:\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd' plugin --profile desktop add '<tarball 的绝对路径>'
 ```
 
-桌面版独立管理 `profiles/desktop`。npm CLI 的 Web profile 安装不能证明桌面版安装成功。重启后先在 **插件** 确认组合包正常启用，再在 **设置 → 内置插件 → Shadow Mind** 检查设置，再用读取文件的真实工具轮次验证审查卡片。完整安装与回滚步骤见 [v0.1.11 适配说明](docs/releases/v0.1.11.md)。
+桌面版独立管理 `profiles/desktop`。npm CLI 的 Web profile 安装不能证明桌面版安装成功。重启后先在 **插件** 确认组合包正常启用，再在 **插件 → 已安装 → Shadow Mind → 设置** 检查设置，再用读取文件的真实工具轮次验证审查卡片。完整安装与回滚步骤见 [v0.4.0-rc.1 适配说明](docs/releases/v0.4.0-rc.1.md)。
 
 或者从 GitHub 安装时固定已经审查的 commit：
 
@@ -77,7 +80,7 @@ GitHub 安装直接使用仓库提交的 `lib/`。本包没有 `prepare` 脚本�
 
 ## 配置
 
-进入 **设置 → 内置插件 → Shadow Mind**。该页面提供：
+进入 **插件 → 已安装 → Shadow Mind → 设置**。该页面提供：
 
 - 超时、报告批处理、模型路由、reasoning effort、披露策略和长度上限等实时调度设置；
 - 由 Markdown 保存的 Shadow 定义，包括名称、激活概率、模型过滤、运行模型、截获视窗、context 继承、think-first 执行、holdout 模式、工具和提示词；
@@ -145,12 +148,12 @@ node tools/shadow-debug.mjs health                                        # 体�
 
 ## 开发
 
-devDependencies 通过 `link:` 指向本仓库同级的 DeepSeek Harness `0.2.2-rc.5` 源码（`../deepseek-harness`）。先准备 `.github/workflows/ci.yml` 固定的提交：
+devDependencies 通过 `link:` 指向本仓库同级的 DeepSeek Harness `0.4.0-rc.1` 源码（`../deepseek-harness`）。先准备 `.github/workflows/ci.yml` 固定的提交：
 
 ```sh
 corepack enable
 git clone https://github.com/deepseek-ai/deepseek-harness.git ../deepseek-harness
-git -C ../deepseek-harness checkout 38a6a5c965aa99ab525161efb7cc5cf1fe62fced
+git -C ../deepseek-harness checkout a27af8b2726eccfcbdbffc1c79b5100248bb81bc
 pnpm --dir ../deepseek-harness install --frozen-lockfile
 pnpm --dir ../deepseek-harness run build:lib
 ```

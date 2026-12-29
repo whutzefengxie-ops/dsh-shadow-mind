@@ -1,6 +1,6 @@
 import { Component, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type {} from '@deepseek-ai/dsh-client-ui-settings-plugins/client'
+import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import type {
   ShadowAdministrationSnapshot,
   ShadowDefinition,
@@ -31,7 +31,7 @@ export interface ShadowMindSettingsTabInjected {
 
 /** Full component props assembled by the Settings slot renderer. */
 export type ShadowMindSettingsTabProps =
-  PropsRuntime<'settings.plugins.tab'>
+  PropsRuntime<'plugins.bundle.config'>
   & PropsLocale<'settings.shadowMind'>
   & InjectFace<ShadowMindSettingsTabInjected>
 
@@ -283,10 +283,6 @@ function ShadowMindSettingsTabContent(props: ShadowMindSettingsTabProps): ReactN
 
   return (
     <div className={css.page} data-shadow-mind-settings>
-      <header className={css.hero}>
-        <div><h2>{t('title')}</h2><p>{t('intro')}</p></div>
-        <button type="button" disabled={busy} onClick={refresh}>{t('refresh')}</button>
-      </header>
       {loadError ? <p role="alert" className={css.error}>{t('loadError')}</p> : null}
 
       <section className={css.panel} data-shadow-card>
@@ -295,15 +291,18 @@ function ShadowMindSettingsTabContent(props: ShadowMindSettingsTabProps): ReactN
             <h3>{t('shadowCardTitle')}</h3>
             <p>{t('shadowCardDescription')}</p>
           </div>
-          {definitionEdit !== null ? (
-            <Switch
-              id="shadow-enabled"
-              label={t(definitionEdit.enabled ? 'shadowOn' : 'shadowOff')}
-              checked={definitionEdit.enabled}
-              disabled={busy}
-              onChange={(enabled) => { setDefinitionEdit({ ...definitionEdit, enabled }) }}
-            />
-          ) : null}
+          <div className={css.cardActions}>
+            <button type="button" disabled={busy} onClick={refresh}>{t('refresh')}</button>
+            {definitionEdit !== null ? (
+              <Switch
+                id="shadow-enabled"
+                label={t(definitionEdit.enabled ? 'shadowOn' : 'shadowOff')}
+                checked={definitionEdit.enabled}
+                disabled={busy}
+                onChange={(enabled) => { setDefinitionEdit({ ...definitionEdit, enabled }) }}
+              />
+            ) : null}
+          </div>
         </div>
 
         {status === null || status.lastRun === undefined ? null : (

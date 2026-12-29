@@ -32,7 +32,7 @@ describe('Desktop malformed tool argument replay', () => {
     const { chunks, error } = await replay(fixture.deltas)
     expect(chunks.filter(c => c.type === 'tool-call-delta').map(c => c.argumentsDelta).join('')).toBe(args)
     expect(chunks.find(c => c.type === 'block-end').block.arguments).toBe(args)
-    expect(error).toMatchObject({ code: 'MALFORMED_RESPONSE', message: 'DeepSeek Messages stream: tool input is invalid JSON' })
+    expect(error).toMatchObject({ code: 'INVALID_TOOL_ARGUMENTS' })
   })
   it('accepts valid JSON across identical SSE and UTF-8 splitting', async () => {
     const args = JSON.stringify({ status: 'report', verdict: 'confirm', content: '中文校验', refs: [21, 25] })
