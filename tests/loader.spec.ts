@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
+import { readPluginMeta } from '@deepseek-ai/dsh-app-boot'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
@@ -12,6 +13,11 @@ import ApprovalService from '@deepseek-ai/dsh-user-approval'
 import { MemorySettings } from './memory-settings.ts'
 
 describe('built plugin entry points', () => {
+  it('exposes the bundle title to the plugin manager', () => {
+    const meta = readPluginMeta('@whutzefengxie-ops/dsh-shadow-mind', import.meta.url)
+    expect(meta?.title).toMatchObject({ en: 'Shadow Mind', zh: 'Shadow Mind' })
+  })
+
   it('activates the runtime and management tools through a real Loader', async () => {
     const dshHome = await mkdtemp(join(tmpdir(), 'dsh-shadow-loader-'))
     const ctx = new Context()
