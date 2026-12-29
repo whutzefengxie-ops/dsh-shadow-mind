@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { ToolCallId, createMessage, createToolResultMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { CompactionId } from '@deepseek-ai/dsh-compaction'
-import { Session, SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
+import { Context } from '@deepseek-ai/cordis'
+import { createDetachedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import {
   buildShadowPrompt,
   estimateTextTokens,
@@ -23,8 +25,11 @@ function definition(): ShadowDefinition {
   }
 }
 
-function trajectorySession(): Session {
-  const session = Session.create(SessionId('root'))
+async function trajectorySession() {
+  const ctx = new Context()
+  onTestFinished(() => ctx.fiber.dispose())
+  await ctx.plugin(MemorySessionDataService)
+  const session = await createDetachedSession(ctx, { id: SessionId('root') })
   session.append('turn/start', { turn: 1 })
   session.append('step/start', { turn: 1, step: 1 })
   session.append('user/message', createUserMessage({
@@ -61,8 +66,8 @@ function trajectorySession(): Session {
 }
 
 describe('trajectory projection', () => {
-  it('keeps visible text while removing reasoning, arguments, and raw tool output', () => {
-    const session = trajectorySession()
+  it('keeps visible text while removing reasoning, arguments, and raw tool output', async () => {
+    const session = await trajectorySession()
     const projected = projectTrajectory(session.snapshotEvents(), session.snapshotEvents().at(-1)!.seq, 'redacted')
     expect(projected).toContain('Review this.')
     expect(projected).toContain('I will inspect it.')
@@ -71,16 +76,16 @@ describe('trajectory projection', () => {
     expect(projected).not.toMatch(/SECRET THINKING|ARGUMENT|TOP SECRET/)
   })
 
-  it('discloses raw arguments only under the explicit full policy and obeys the watermark', () => {
-    const session = trajectorySession()
+  it('discloses raw arguments only under the explicit full policy and obeys the watermark', async () => {
+    const session = await trajectorySession()
     const call = session.snapshotEvents().find(event => event.type === 'tool/call')!
     const projected = projectTrajectory(session.snapshotEvents(), call.seq, 'full')
     expect(projected).toContain('{"secret":"ARGUMENT"}')
     expect(projected).not.toContain('tool result]')
   })
 
-  it('includes durable compaction summaries without reasoning blocks', () => {
-    const session = trajectorySession()
+  it('includes durable compaction summaries without reasoning blocks', async () => {
+    const session = await trajectorySession()
     session.append('compaction/summary', {
       compactionId: CompactionId('compact-1'),
       summary: [
@@ -98,8 +103,8 @@ describe('trajectory projection', () => {
     expect(projected).not.toContain('COMPACTION SECRET')
   })
 
-  it('projects only the current successful compaction epoch while retaining summaries and exact anchors', () => {
-    const session = trajectorySession()
+  it('projects only the current successful compaction epoch while retaining summaries and exact anchors', async () => {
+    const session = await trajectorySession()
     const compactionId = CompactionId('compact-epoch')
     session.append('compaction/start', { compactionId, turn: null })
     const summary = session.append('compaction/summary', {
@@ -155,8 +160,11 @@ describe('trajectory projection', () => {
     expect(summarizeToolResult('custom', [], false)).toBe('custom success: 0 text characters; blocks none')
   })
 
-  it('projects image markers, skips empty visible blocks, and classifies unpaired failures', () => {
-    const session = Session.create(SessionId('edge-root'))
+  it('projects image markers, skips empty visible blocks, and classifies unpaired failures', async () => {
+    const ctx = new Context()
+    onTestFinished(() => ctx.fiber.dispose())
+    await ctx.plugin(MemorySessionDataService)
+    const session = await createDetachedSession(ctx, { id: SessionId('edge-root') })
     session.append('user/message', createUserMessage({
       content: [{ type: 'image', attachment: {} as never }],
       source: { kind: 'user' },

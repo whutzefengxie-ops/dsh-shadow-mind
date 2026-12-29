@@ -6,7 +6,6 @@
  */
 
 import { randomUUID } from 'node:crypto'
-import { attachMalformedToolRecovery } from './request-recovery.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import { foldConsumedWork } from '@deepseek-ai/dsh-agent'
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
@@ -14,7 +13,6 @@ import { SessionId, type Session, type SessionEvent, type TurnEndReason } from '
 import { createUserMessage, type ContentBlock } from '@deepseek-ai/dsh-llm'
 import { finalAssistantOutput, foldSubagentDescriptor } from '@deepseek-ai/dsh-subagent'
 import type {
-  ContinuableCreateSpec,
   SubagentStartRequest,
   SubagentCapabilities,
   SubagentProvider,
@@ -22,8 +20,8 @@ import type {
   SubagentRun,
   SubagentStopReason,
 } from '@deepseek-ai/dsh-subagent'
-import type { ToolRestriction } from '@deepseek-ai/dsh-tools'
-import { NativeToolExecutor } from '@deepseek-ai/dsh-tool-executor-native'
+import type { ObjectJsonSchema, ToolRestriction } from '@deepseek-ai/dsh-tools'
+import { NativeToolRegistry } from '@deepseek-ai/dsh-tools/pipeline'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import {
   attachStructuredRuntime,
@@ -233,23 +231,26 @@ function attachReviewTools(childCtx: Context, child: Agent, request: SubagentSta
   const deny = new Set(filter?.deny)
   const permitted = (name: string): boolean => name === STRUCTURED_OUTPUT_TOOL
     || ((allow === undefined || allow.has(name)) && !deny.has(name))
-  // Each Shadow uses native calls. DSH rc.1 keeps tool declarations outside
-  // the prompt presentation waterfall, so the executor owns this projection.
-  const executor = new NativeToolExecutor(childCtx)
-  childCtx.tools.setExecutor({
-    describe: tools => executor.describe(request.thinkFirst === true
-      && !child.session.snapshotEvents().some(event => event.type === 'assistant/message')
-      ? [] : tools.filter(tool => permitted(tool.name))),
-    execute: input => executor.execute(input),
+  // DSH snapshots the step before pre-step. Filter both lookup paths at that boundary.
+  const registry = new NativeToolRegistry()
+  const planning = () => request.thinkFirst === true
+    && !child.session.snapshotEvents().some(event => event.type === 'assistant/message')
+  childCtx.tools.setRoot({
+    register: tool => registry.register(tool),
+    include: source => registry.include(source),
+    get: (name, scope) => !planning() && permitted(name) ? registry.get(name, scope) : undefined,
+    getAll: scope => planning() ? [] : registry.getAll(scope).filter(tool => permitted(tool.name)),
   })
-  // Preset-local tools are exempt from DSH's inherited-surface restrictions.
-  // Enforce the same allowlist when a model calls an undeclared tool.
-  childCtx.tools.guard(exec => permitted(exec.name)
-    ? undefined : 'This tool is outside the Shadow review allowlist.')
+}
+
+/** Structured evidence belongs to Shadow, independent of the host result contract. */
+export interface ShadowMindResult extends SubagentResult {
+  readonly structured?: unknown
 }
 
 /** A caller-owned review receipt retaining its settled local evidence. */
 export interface ShadowMindRun extends SubagentRun {
+  readonly result: Promise<ShadowMindResult>
   readonly localAgent?: Agent | undefined
 }
 
@@ -258,10 +259,11 @@ export interface ShadowMindRun extends SubagentRun {
  * directory selection, capacity, and teardown. The serial agent/created hook
  * installs review conditioning before the manager delivers the first prompt.
  */
-export async function startShadowMindRun(ctx: Context, request: SubagentStartRequest): Promise<ShadowMindRun> {
+export async function startShadowMindRun(ctx: Context, request: SubagentStartRequest & { readonly outputSchema?: ObjectJsonSchema }): Promise<ShadowMindRun> {
   const provider = ctx.subagents.getProvider(SHADOW_MIND_SUBAGENT_PROVIDER)
   if (provider === undefined) throw new Error('Shadow Mind subagent provider is not registered')
-  const local = provider.prepareContinuable !== undefined
+  const { signal, label, outputSchema, modelSelection, ...options } = request
+  const local = provider.continuable === true
   const childId = SessionId(randomUUID())
   let child: Agent | undefined
   let structured: StructuredAttachment | undefined
@@ -270,7 +272,6 @@ export async function startShadowMindRun(ctx: Context, request: SubagentStartReq
     if (agent.id !== childId) return
     child = agent
     const childCtx = agent.ctx
-    attachMalformedToolRecovery(childCtx)
     if (request.persona !== undefined) {
       childCtx.systemPrompt.section({
         name: 'deployment:persona-prefix',
@@ -282,8 +283,8 @@ export async function startShadowMindRun(ctx: Context, request: SubagentStartReq
     if (request.modelSelection !== undefined) {
       agent.model.select(request.modelSelection)
     }
-    if (request.outputSchema !== undefined) {
-      structured = attachStructuredRuntime(childCtx, request.outputSchema, request.structuredAnchorSeqs)
+    if (outputSchema !== undefined) {
+      structured = attachStructuredRuntime(childCtx, outputSchema, request.structuredAnchorSeqs)
     }
     if (request.contextInheritance === 'none') attachMinimalContext(childCtx)
     if (request.thinkFirst === true) {
@@ -292,7 +293,6 @@ export async function startShadowMindRun(ctx: Context, request: SubagentStartReq
     attachDegenerateOutputGuard(childCtx, agent, childId, degenerateState,
       resolveReasoningBudget(request.modelSelection?.reasoningEffort))
   }) : () => {}
-  const { signal, label, outputSchema, modelSelection, ...options } = request
   if (local) pendingReviews.add(childId)
   let activation
   try {
@@ -303,7 +303,6 @@ export async function startShadowMindRun(ctx: Context, request: SubagentStartReq
       delivery: 'caller',
       signal,
       ...options,
-      ...!local && outputSchema !== undefined ? { outputSchema } : {},
       ...modelSelection === undefined ? {} : {
         modelSelection,
         agentOptions: { ...options.agentOptions, ...modelSelection },
@@ -345,7 +344,7 @@ function readResult(
   cancelled: boolean,
   structured?: { captured?: { value: unknown } | undefined },
   degenerateReason?: DegenerateOutputReason,
-): SubagentResult {
+): ShadowMindResult {
   const own = child.session.snapshotEvents().slice(boundary)
   // `droppedUnrun` is deliberately unread: a one-shot prompt is claimed by its
   // awaited first turn almost immediately, and the owner's own teardown is the
@@ -397,7 +396,6 @@ class ShadowMindInProcessProvider implements SubagentProvider {
   readonly capabilities: SubagentCapabilities = {
     agentOptions: true,
     agentPreset: false,
-    outputSchema: true,
     depthLimit: true,
     toolFilter: true,
     persona: true,
@@ -407,10 +405,7 @@ class ShadowMindInProcessProvider implements SubagentProvider {
   }
   readonly inheritsParentContext = false
 
-  /** Let the DSH manager create a fresh session with no parent-history seed. */
-  prepareContinuable(): Promise<ContinuableCreateSpec> {
-    return Promise.resolve({})
-  }
+  readonly continuable = true
 }
 
 /** Register the provider in the calling plugin scope. */

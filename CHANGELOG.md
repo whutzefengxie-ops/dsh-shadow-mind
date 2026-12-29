@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0-rc.1] - 2026-12-29
+
+- Match DSH 0.4.0-rc.1 and its Node.js requirements. Use managed subagent activations and native tool registries for Shadow reviews.
+- Open settings under Plugins → Installed → Shadow Mind → Settings (插件 → 已安装 → Shadow Mind → 设置).
+- Remove the plugin's one extra retry for invalid tool arguments. DSH now applies the provider's retry policy, with up to five retries by default.
+
 ## [0.1.11] - 2026-11-23
 
 ### Compatibility

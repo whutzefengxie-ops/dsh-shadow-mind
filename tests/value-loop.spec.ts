@@ -1,8 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { ToolCallId, createMessage } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { Context } from '@deepseek-ai/cordis'
+import { createDetachedSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import {
   classifyChallenge,
   classifyChallengeObservation,
@@ -38,8 +40,11 @@ describe('Shadow value-loop classifier', () => {
     }, 2)).toBeUndefined()
   })
 
-  it('derives artifact overlap and response text from durable sequence anchors', () => {
-    const session = Session.create(SessionId('value-loop-observation'))
+  it('derives artifact overlap and response text from durable sequence anchors', async () => {
+    const ctx = new Context()
+    onTestFinished(() => ctx.fiber.dispose())
+    await ctx.plugin(MemorySessionDataService)
+    const session = await createDetachedSession(ctx, { id: SessionId('value-loop-observation') })
     const referenced = session.append('tool/call', {
       turn: 1,
       step: 1,

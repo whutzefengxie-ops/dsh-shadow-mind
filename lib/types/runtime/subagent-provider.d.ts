@@ -6,8 +6,8 @@
  */
 import type { Context } from '@deepseek-ai/cordis';
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent';
-import type { SubagentStartRequest, SubagentRun } from '@deepseek-ai/dsh-subagent';
-import type { ToolRestriction } from '@deepseek-ai/dsh-tools';
+import type { SubagentStartRequest, SubagentResult, SubagentRun } from '@deepseek-ai/dsh-subagent';
+import type { ObjectJsonSchema, ToolRestriction } from '@deepseek-ai/dsh-tools';
 import { type DegenerateOutputReason } from './degenerate-output.ts';
 export { STRUCTURED_OUTPUT_TOOL, STRUCTURED_OUTPUT_INSTRUCTION, } from './structured-output.ts';
 declare module '@deepseek-ai/dsh-subagent' {
@@ -58,8 +58,13 @@ export declare const DEGENERATE_OUTPUT_DIAGNOSTICS: Readonly<Record<DegenerateOu
 export interface DegenerateOutputState {
     reason: DegenerateOutputReason | undefined;
 }
+/** Structured evidence belongs to Shadow, independent of the host result contract. */
+export interface ShadowMindResult extends SubagentResult {
+    readonly structured?: unknown;
+}
 /** A caller-owned review receipt retaining its settled local evidence. */
 export interface ShadowMindRun extends SubagentRun {
+    readonly result: Promise<ShadowMindResult>;
     readonly localAgent?: Agent | undefined;
 }
 /**
@@ -67,6 +72,8 @@ export interface ShadowMindRun extends SubagentRun {
  * directory selection, capacity, and teardown. The serial agent/created hook
  * installs review conditioning before the manager delivers the first prompt.
  */
-export declare function startShadowMindRun(ctx: Context, request: SubagentStartRequest): Promise<ShadowMindRun>;
+export declare function startShadowMindRun(ctx: Context, request: SubagentStartRequest & {
+    readonly outputSchema?: ObjectJsonSchema;
+}): Promise<ShadowMindRun>;
 /** Register the provider in the calling plugin scope. */
 export declare function installShadowMindProvider(ctx: Context): void;

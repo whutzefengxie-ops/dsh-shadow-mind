@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
-import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import CommandRuntime from '@deepseek-ai/dsh-commands'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import { createLiveSession, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import type ShadowMindRuntime from '../src/runtime/index.ts'
 import { resolveSettings } from '../src/runtime/config.ts'
 import type {
@@ -16,9 +16,6 @@ import type {
   UpdateShadowMindSettings,
 } from '../src/runtime/index.ts'
 import { DEFAULT_SHADOW_ID } from '../src/runtime/index.ts'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import ToolRuntime from '@deepseek-ai/dsh-tools'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
 import ApprovalService, { type ApprovalOutcome } from '@deepseek-ai/dsh-user-approval'
 import * as toolShadowMind from '../src/tool/index.ts'
 
@@ -131,18 +128,15 @@ class RuntimeStub {
 
 async function setup(outcome: ApprovalOutcome = 'allowed-once') {
   const ctx = new Context()
-  await ctx.plugin(SessionProjections)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SystemPrompt)
-  await ctx.plugin(ToolRuntime)
-  await ctx.plugin(NativeToolExecutor)
+  onTestFinished(() => ctx.fiber.dispose())
+  await mountAgentLoopTestDependencies(ctx)
   await ctx.plugin(CommandRuntime)
   await ctx.plugin(ApprovalService, { policy: 'ask' })
   const runtime = new RuntimeStub()
   ctx.provide('shadowMind', runtime as unknown as ShadowMindRuntime)
   ctx.on('approval/request', () => Promise.resolve(outcome))
   const plugin = await ctx.plugin(toolShadowMind)
-  const session = ctx.sessions.create(SessionId('tool-shadow-root'))
+  const session = await createLiveSession(ctx, { id: SessionId('tool-shadow-root') })
   session.append('turn/start', { turn: 1 })
   const agent = { id: session.id, session, status: 'idle' } as Agent
   return { ctx, runtime, plugin, agent }
@@ -171,6 +165,7 @@ function present(ctx: Context, agent: Agent, name: string, args: Record<string, 
 describe('Shadow Mind management tools and command', () => {
   it('keeps its namespace exports intact through the Cordis Loader', async () => {
     const ctx = new Context()
+    onTestFinished(() => ctx.fiber.dispose())
     await ctx.plugin(Loader)
     expect('default' in toolShadowMind).toBe(false)
     expect(ctx.loader.unwrapExports(toolShadowMind)).toBe(toolShadowMind)
@@ -178,7 +173,7 @@ describe('Shadow Mind management tools and command', () => {
 
   it('registers the complete management set and removes every contribution on dispose', async () => {
     const { ctx, plugin, agent } = await setup()
-    expect(ctx.tools.schemas(agent).map(schema => schema.name)).toEqual([
+    expect(ctx.tools.getAll(agent).map(schema => schema.name)).toEqual([
       'list_shadows',
       'update_default_shadow',
       'get_shadow_config',
@@ -188,7 +183,7 @@ describe('Shadow Mind management tools and command', () => {
 
     await plugin.dispose()
 
-    expect(ctx.tools.schemas(agent)).toEqual([])
+    expect(ctx.tools.getAll(agent)).toEqual([])
     expect(ctx.commands.find(agent, 'shadow')).toBeUndefined()
   })
 

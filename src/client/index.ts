@@ -10,7 +10,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { ISessions } from '@deepseek-ai/dsh-api-session-controller/client'
 import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
-import type {} from '@deepseek-ai/dsh-client-ui-settings-plugins/client'
+import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import shadowMindRemote from '../generated/typert.remote-client.js'
 import type {
   ShadowAdministrationSnapshot,
@@ -80,7 +80,6 @@ export async function apply(ctx: ClientContext): Promise<void> {
   const unmountRemote = await ctx.remote.$mount(shadowMindRemote)
   ctx.effect(() => unmountRemote, 'ui-shadow-mind: remote contribution')
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-shadow-mind: dictionaries')
-  const t = ctx.locale.bind(NS)
 
   // One bound Host settings namespace feeds both the review card and the
   // Settings tab. The scope answers the collapsed default while the Host
@@ -153,11 +152,9 @@ export async function apply(ctx: ClientContext): Promise<void> {
       setCollapsedByDefault: async collapsed => { await cardSettings.set(COLLAPSED_BY_DEFAULT_FIELD, collapsed) },
     })
 
-    scope.slots.inject('settings.plugins.tab', () => scope.slots.register({
-      name: 'settings.plugins.tab',
-      id: 'shadow-mind',
-      order: 5,
-      label: () => t('tab'),
+    scope.slots.inject('plugins.bundle.config', () => scope.slots.register({
+      name: 'plugins.bundle.config',
+      key: '@whutzefengxie-ops/dsh-shadow-mind',
       locale: NS,
       inject: injected,
     }, ShadowMindSettingsTab))

@@ -13,7 +13,7 @@ import type { Session, SessionEvent } from '@deepseek-ai/dsh-session'
 import { resolveDshHome } from '@deepseek-ai/dsh-home-paths'
 import type { SettingsPathOp, SettingsNamespace } from '@deepseek-ai/dsh-settings'
 import type { ObjectJsonSchema } from '@deepseek-ai/dsh-tools'
-import type { SubagentResult } from '@deepseek-ai/dsh-subagent'
+import type { ShadowMindResult } from './subagent-provider.ts'
 import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { Config, resolveSettings, runtimeSettings, type ShadowRuntimeConfig } from './config.ts'
 import { ShadowRegistry } from './registry.ts'
@@ -1017,7 +1017,7 @@ export class ShadowMindRuntime extends TypertRemoteService {
     let projection: ReturnType<typeof projectTrajectoryWithAnchors> | undefined
     let prompt = ''
     let run: ShadowMindRun | undefined
-    let result: SubagentResult | undefined
+    let result: ShadowMindResult | undefined
     let failure: ShadowFailure | undefined
     let rawFailure: Error | undefined
     let stage: ShadowRunStage = 'prepare'

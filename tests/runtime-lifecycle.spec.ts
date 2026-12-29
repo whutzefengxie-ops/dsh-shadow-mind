@@ -1,5 +1,5 @@
 import * as shadowProvider from '../src/runtime/subagent-provider.ts'
-import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createDetachedSession, MemorySessionDataService, provideWorkingDirectoryFixture, registerTestAgent } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,7 +14,7 @@ import {
   createToolResultMessage,
   createUserMessage,
 } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import SubagentRuntime from '@deepseek-ai/dsh-subagent'
 import type {
   ResolvedSubagentStartRequest,
@@ -27,7 +27,6 @@ import { MemorySettings } from './memory-settings.ts'
 
 const CAPABILITIES: SubagentCapabilities = {
   agentOptions: true, agentPreset: false,
-  outputSchema: true,
   depthLimit: true,
   toolFilter: true,
   persona: true,
@@ -89,22 +88,19 @@ Review the completed tool-using turn.
   }
 
   const ctx = new Context()
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionProjections)
   provideWorkingDirectoryFixture(ctx)
-  const settingsFiber = ctx.plugin(MemorySettings)
-  await settingsFiber
-  const agentsFiber = ctx.plugin(AgentRegistry)
-  await agentsFiber
-  const subagentsFiber = ctx.plugin(SubagentRuntime)
-  await subagentsFiber
+  await ctx.plugin(MemorySettings)
+  await ctx.plugin(AgentRegistry)
+  await ctx.plugin(SubagentRuntime)
   ctx.subagents.registerProvider(new StubProvider(createRun))
-  const shadowFiber = ctx.plugin(ShadowMindRuntime, {
+  await ctx.plugin(ShadowMindRuntime, {
     dshHome,
     resultBatchWindowMs: options.resultBatchWindowMs ?? 0,
   })
-  await shadowFiber
 
-  const session = Session.create(SessionId('root-session'))
+  const session = await createDetachedSession(ctx, { id: SessionId('root-session') })
   const deliveries: ReturnType<typeof createUserMessage>[] = []
   const agent = {
     id: session.id,
@@ -115,7 +111,7 @@ Review the completed tool-using turn.
     followup: (message: ReturnType<typeof createUserMessage>) => { deliveries.push(message) },
     steer: (message: ReturnType<typeof createUserMessage>) => { deliveries.push(message) },
   } as unknown as Agent
-  const unregisterAgent = ctx.agents.register(agent)
+  await registerTestAgent(ctx, agent)
 
   const harness: RuntimeHarness = {
     ctx,
@@ -124,11 +120,7 @@ Review the completed tool-using turn.
     runtime: ctx.shadowMind,
     deliveries,
     async dispose() {
-      await shadowFiber.dispose()
-      unregisterAgent()
-      await subagentsFiber.dispose()
-      await agentsFiber.dispose()
-      await settingsFiber.dispose()
+      await ctx.fiber.dispose()
       await rm(dshHome, { recursive: true, force: true })
     },
   }

@@ -1,4 +1,4 @@
-import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createDetachedSession, MemorySessionDataService, provideWorkingDirectoryFixture, registerTestAgent } from '@deepseek-ai/dsh-agent-loop-testkit'
 /**
  * Headless replay of the ff73479a failure against the current runtime: a
  * Shadow child returns status "silent" with a long explanatory body. Pre-fix
@@ -16,7 +16,7 @@ import { Context } from '@deepseek-ai/cordis'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import { createUserMessage, createMessage, createToolResultMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import SubagentRuntime from '@deepseek-ai/dsh-subagent'
 import ShadowMindRuntime from '../src/runtime/index.ts'
 import { MemorySettings } from './memory-settings.ts'
@@ -48,6 +48,7 @@ Review the completed tool-using turn.
     const body = 'Completed root task reviewed. Prior acceptance rounds (seq 25504, 29541, 47299) accepted root answers 25497/29534/30127/47292 with source-level verification; independent re-check of the final closure answer 48700 claim matches both files exactly. No RELEASE.md scope exists in this session.'
 
     const ctx = new Context()
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionProjections)
     provideWorkingDirectoryFixture(ctx)
     try {
@@ -57,7 +58,7 @@ Review the completed tool-using turn.
       await ctx.plugin(SubagentRuntime)
       ctx.subagents.registerProvider({
         name: 'shadow-mind',
-        capabilities: { agentOptions: true, agentPreset: false, outputSchema: true, depthLimit: true, toolFilter: true, persona: true },
+        capabilities: { agentOptions: true, agentPreset: false, depthLimit: true, toolFilter: true, persona: true },
         inheritsParentContext: false,
         start: () => Promise.resolve({
           id: SessionId('child-ff73479a'),
@@ -75,7 +76,7 @@ Review the completed tool-using turn.
         resultBatchWindowMs: 0,
       })
 
-      const session = Session.create(SessionId('root-session'))
+      const session = await createDetachedSession(ctx, { id: SessionId('root-session') })
       const deliveries: unknown[] = []
       const agent = {
         id: session.id,
@@ -86,7 +87,7 @@ Review the completed tool-using turn.
         followup: (m: unknown) => { deliveries.push(m) },
         steer: (m: unknown) => { deliveries.push(m) },
       } as never
-      await ctx.agents.register(agent as never)
+      await registerTestAgent(ctx, agent)
 
       session.append('turn/start', { turn: 1 })
       session.append('user/message', createUserMessage({

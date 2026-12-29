@@ -15,11 +15,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Build against the npm DSH 0.2.2-rc.5 release source.
+      # Build against the npm DSH 0.4.0-rc.1 release source.
       - uses: actions/checkout@v4
         with:
           repository: deepseek-ai/deepseek-harness
-          ref: 9c2670d3bce5275e0d1610272958121af87787bb
+          ref: a27af8b2726eccfcbdbffc1c79b5100248bb81bc
           fetch-depth: 1
           path: harness-source
       - name: Link the harness checkout where the devDeps expect it
@@ -27,7 +27,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: '24.22.3'
       - run: corepack enable
 
       # corepack picks each repo's packageManager from its package.json

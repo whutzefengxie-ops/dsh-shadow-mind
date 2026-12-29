@@ -71,7 +71,7 @@ describe('shipped Shadow client activation', () => {
       const fiber = ctx.plugin(builtPlugin())
       await fiber
       await vi.waitFor(() => { expect(seats.has('shadow-mind-review')).toBe(true) })
-      expect(seats.has('shadow-mind')).toBe(true)
+      expect(seats.get('@whutzefengxie-ops/dsh-shadow-mind')).toMatchObject({ name: 'plugins.bundle.config' })
       const remote = ctx.get('remote') as ClientRemote
       await expect(remote.shadowMind.modelCatalog()).resolves.toEqual({ ok: true, value: directory })
       expect(call).toHaveBeenCalledOnce()

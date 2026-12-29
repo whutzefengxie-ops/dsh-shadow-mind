@@ -1,4 +1,4 @@
-import { provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { MemorySessionDataService, provideWorkingDirectoryFixture } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -22,7 +22,7 @@ afterEach(async () => {
   for (const home of homes.splice(0)) await rm(home, { recursive: true, force: true })
 })
 
-describe('DSH 0.2.2-rc.1 profile settings', () => {
+describe('DSH 0.4.0-rc.1 profile settings', () => {
   it('saves live preferences without remounting and restores them on restart', async () => {
     const home = await mkdtemp(join(tmpdir(), 'shadow-profile-settings-'))
     homes.push(home)
@@ -37,6 +37,7 @@ describe('DSH 0.2.2-rc.1 profile settings', () => {
     await writeFile(join(bundle, 'cordis.patch.yml'), JSON.stringify([{ insert: [
       { id: 'config-editor', name: 'cordis:editor' },
       { id: 'settings', name: 'cordis:settings' },
+      { id: 'data', name: 'cordis:data' },
       { id: 'projections', name: 'cordis:projections' },
       { id: 'agents', name: 'cordis:agents' },
       { id: 'subagents', name: 'cordis:subagents' },
@@ -45,7 +46,7 @@ describe('DSH 0.2.2-rc.1 profile settings', () => {
     await writeFile(join(dir, 'cordis.yml'), '[]\n')
     const profile: ProfileContext = {
       name: 'test', startedBundles: ['test-bundle'], dir, patchPath: join(dir, 'cordis.patch.yml'),
-      installAnchor: join(home, 'package.json'), cwd: home, home, overlays: [], telemetryDisabledEnv: undefined,
+      installAnchor: join(home, 'package.json'), cwd: home, home, overlayPaths: [], telemetryDisabledEnv: undefined,
     }
     const start = async () => {
       const ctx = await boot('test', join(dir, 'cordis.yml'), readProfilePatches('test', profile), ctx => {
@@ -53,7 +54,7 @@ describe('DSH 0.2.2-rc.1 profile settings', () => {
         ctx.provide('profileContext', profile)
         ctx.provide('appReady', { onReady: (listener: () => void) => { listener(); return () => {} } })
         Object.assign(ctx.loader.builtins, {
-          projections: SessionProjections, editor: ConfigEditor, settings: Settings, agents: AgentRegistry, subagents: SubagentRuntime, shadow: ShadowMindRuntime,
+          data: MemorySessionDataService, projections: SessionProjections, editor: ConfigEditor, settings: Settings, agents: AgentRegistry, subagents: SubagentRuntime, shadow: ShadowMindRuntime,
         })
       })
       contexts.push(ctx)

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createTestAgent, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import SubagentRuntime from '@deepseek-ai/dsh-subagent'
 import { defineTool, type ObjectJsonSchema } from '@deepseek-ai/dsh-tools'
@@ -55,7 +55,7 @@ describe('Shadow Mind conditioned subagent provider', () => {
       },
     ])
     ctx.llm.registerAdapter(['selected'], adapter)
-    const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'selected', model: 'root' })
+    const parent = await createTestAgent(ctx, SessionId('parent'), { provider: 'selected', model: 'root' })
     const run = await startShadowMindRun(ctx, {
       parent, prompt: [{ type: 'text', text: 'Review.' }], signal: new AbortController().signal,
       maxDepth: 1, outputSchema: OUTPUT_SCHEMA, thinkFirst: true,
@@ -85,7 +85,7 @@ describe('Shadow Mind conditioned subagent provider', () => {
       }),
     ])
     ctx.llm.registerAdapter(['selected'], adapter)
-    const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'selected', model: 'root-model' })
+    const parent = await createTestAgent(ctx, SessionId('parent'), { provider: 'selected', model: 'root-model' })
 
     const run = await startShadowMindRun(ctx, {
       label: 'shadow:reviewer',
@@ -135,7 +135,7 @@ describe('Shadow Mind conditioned subagent provider', () => {
       textResponse('Investigation complete; the finding is recorded here as prose.'),
     ])
     ctx.llm.registerAdapter(['selected'], adapter)
-    const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'selected', model: 'root-model' })
+    const parent = await createTestAgent(ctx, SessionId('parent'), { provider: 'selected', model: 'root-model' })
 
     const run = await startShadowMindRun(ctx, {
       label: 'shadow:reviewer',
@@ -173,7 +173,7 @@ describe('Shadow Mind conditioned subagent provider', () => {
       'hang',
     ])
     ctx.llm.registerAdapter(['selected'], adapter)
-    const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'selected', model: 'root-model' })
+    const parent = await createTestAgent(ctx, SessionId('parent'), { provider: 'selected', model: 'root-model' })
 
     const controller = new AbortController()
     const run = await startShadowMindRun(ctx, {
@@ -215,7 +215,7 @@ describe('Shadow Mind conditioned subagent provider', () => {
       },
     ])
     ctx.llm.registerAdapter(['selected'], adapter)
-    const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'selected', model: 'root-model' })
+    const parent = await createTestAgent(ctx, SessionId('parent'), { provider: 'selected', model: 'root-model' })
 
     const run = await startShadowMindRun(ctx, {
       label: 'shadow:reviewer',
@@ -256,7 +256,7 @@ describe('Shadow Mind conditioned subagent provider', () => {
       () => { throw new Error('provider transport failed') },
     ])
     ctx.llm.registerAdapter(['selected'], adapter)
-    const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'selected', model: 'root-model' })
+    const parent = await createTestAgent(ctx, SessionId('parent'), { provider: 'selected', model: 'root-model' })
 
     const run = await startShadowMindRun(ctx, {
       label: 'shadow:reviewer',
@@ -304,7 +304,7 @@ describe('Shadow Mind conditioned subagent provider', () => {
       }),
     ])
     ctx.llm.registerAdapter(['selected'], adapter)
-    const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'selected', model: 'root-model' })
+    const parent = await createTestAgent(ctx, SessionId('parent'), { provider: 'selected', model: 'root-model' })
 
     const run = await startShadowMindRun(ctx, {
       label: 'shadow:reviewer',
@@ -359,7 +359,7 @@ describe('Shadow Mind conditioned subagent provider', () => {
       textResponse('The window check rejected the anchor; finishing without a valid capture.'),
     ])
     ctx.llm.registerAdapter(['selected'], adapter)
-    const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'selected', model: 'root-model' })
+    const parent = await createTestAgent(ctx, SessionId('parent'), { provider: 'selected', model: 'root-model' })
 
     const run = await startShadowMindRun(ctx, {
       label: 'shadow:reviewer',
@@ -394,7 +394,7 @@ describe('Shadow Mind conditioned subagent provider', () => {
     installShadowMindProvider(ctx)
     const adapter = new MockAdapter(['hang-slow'])
     ctx.llm.registerAdapter(['selected'], adapter)
-    const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'selected', model: 'root-model' })
+    const parent = await createTestAgent(ctx, SessionId('parent'), { provider: 'selected', model: 'root-model' })
     const controller = new AbortController()
     const run = await startShadowMindRun(ctx, {
       parent, prompt: [{ type: 'text', text: 'Review.' }], signal: controller.signal, maxDepth: 1,
@@ -421,7 +421,7 @@ describe('Shadow Mind conditioned subagent provider', () => {
     )
     const adapter = new MockAdapter([response, response])
     ctx.llm.registerAdapter(['selected'], adapter)
-    const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'selected', model: 'root-model' }, { cwd: process.cwd() })
+    const parent = await createTestAgent(ctx, SessionId('parent'), { provider: 'selected', model: 'root-model' }, { cwd: process.cwd() })
     const before = parent.session.snapshotEvents()
     const runs = await Promise.all(['review-a', 'review-b'].map(model => startShadowMindRun(ctx, {
       parent, prompt: [{ type: 'text', text: 'Review.' }], signal: new AbortController().signal,
@@ -453,7 +453,7 @@ describe('Shadow Mind conditioned subagent provider', () => {
     await ctx.plugin(AgentLoop, { agents: [] })
     await ctx.plugin(SubagentRuntime)
     installShadowMindProvider(ctx)
-    const parent = await ctx.agentLoop.create(SessionId('parent'))
+    const parent = await createTestAgent(ctx, SessionId('parent'), { provider: 'selected', model: 'root' })
     await expect(ctx.subagents.startActivation({
       provider: 'shadow-mind', label: 'unconditioned', signal: new AbortController().signal,
       delivery: 'caller', parent, prompt: [{ type: 'text', text: 'Review.' }],
@@ -469,7 +469,7 @@ describe('Shadow Mind conditioned subagent provider', () => {
     await ctx.plugin(AgentLoop, { agents: [] })
     await ctx.plugin(SubagentRuntime)
     installShadowMindProvider(ctx)
-    const parent = await ctx.agentLoop.create(SessionId('parent'), { provider: 'selected', model: 'root-model' })
+    const parent = await createTestAgent(ctx, SessionId('parent'), { provider: 'selected', model: 'root-model' })
     let executed = false
     ctx.on('agent/created', ({ agent }) => {
       if (agent.id === parent.id) return

@@ -1,6 +1,6 @@
 import { Component, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type {} from '@deepseek-ai/dsh-client-ui-settings-plugins/client'
+import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 import type {
   ShadowAdministrationSnapshot,
   ShadowDefinition,
@@ -31,7 +31,7 @@ export interface ShadowMindSettingsTabInjected {
 
 /** Full component props assembled by the Settings slot renderer. */
 export type ShadowMindSettingsTabProps =
-  PropsRuntime<'settings.plugins.tab'>
+  PropsRuntime<'plugins.bundle.config'>
   & PropsLocale<'settings.shadowMind'>
   & InjectFace<ShadowMindSettingsTabInjected>
 

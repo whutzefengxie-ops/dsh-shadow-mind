@@ -30,7 +30,7 @@ describe('built plugin entry points', () => {
       await ctx.loader.await()
 
       expect(ctx.get('shadowMind')).toBeDefined()
-      expect(ctx.tools.schemas().map(schema => schema.name)).toEqual([
+      expect(ctx.tools.getAll().map(schema => schema.name)).toEqual([
         'list_shadows',
         'update_default_shadow',
         'get_shadow_config',
